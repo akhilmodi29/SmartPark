@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartPark — Intelligent Parking System</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #16161f;
+    --border: #1e1e2e;
+    --accent: #00e5ff;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --mono: 'Space Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid noise texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 40px;
+    background: rgba(10,10,15,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--sans);
+    font-weight: 800;
+    font-size: 1.4rem;
+    letter-spacing: -0.5px;
+  }
+
+  .nav-logo .icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  .nav-logo span { color: var(--accent); }
+
+  .nav-tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+  }
+
+  .nav-tab {
+    padding: 8px 20px;
+    border-radius: 7px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .nav-tab.active {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  .nav-tab:hover:not(.active) { color: var(--text); background: var(--border); }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(16,185,129,0.1);
+    border: 1px solid rgba(16,185,129,0.3);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--accent3);
+  }
+
+  .status-dot {
+    width: 7px; height: 7px;
+    background: var(--accent3);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  /* ── PAGES ── */
+  .page { display: none; padding: 40px; position: relative; z-index: 1; animation: fadeIn 0.3s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── DASHBOARD ── */
+  .dash-hero {
+    margin-bottom: 32px;
+  }
+
+  .dash-hero h1 {
+    font-size: 3rem;
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1.1;
+    margin-bottom: 8px;
+  }
+
+  .dash-hero h1 em {
+    font-style: normal;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .dash-hero p { color: var(--muted); font-size: 1rem; }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+
+  .kpi-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 3px;
+    background: var(--accent-color, var(--accent));
+  }
+
+  .kpi-label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    font-family: var(--mono);
+  }
+
+  .kpi-value {
+    font-size: 2.2rem;
+    font-weight: 800;
+    letter-spacing: -1px;
+    color: var(--text);
+  }
+
+  .kpi-sub {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 4px;
+    font-family: var(--mono);
+  }
+
+  /* ── OCCUPANCY BAR ── */
+  .occupancy-section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 32px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+  }
+
+  .card-title {
+    font-size: 0.8rem;
+    font-family: var(--mono);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 20px;
+  }
+
+  .zone-bar {
+    margin-bottom: 14px;
+  }
+
+  .zone-bar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .zone-pct { font-family: var(--mono); color: var(--accent); font-size: 0.8rem; }
+
+  .bar-track {
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 1s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  /* ── SPOT MAP ── */
+  .spot-map-section { margin-bottom: 32px; }
+
+  .zone-selector {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .zone-btn {
+    padding: 8px 20px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    border-radius: 8px;
+    font-family: var(--sans);
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.9rem;
+  }
+
+  .zone-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+  }
+
+  .zone-btn:hover:not(.active) { color: var(--text); border-color: var(--accent); }
+
+  .spot-grid {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 6px;
+  }
+
+  .spot-cell {
+    aspect-ratio: 1;
+    border-radius: 6px;
+    border: 1.5px solid;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-size: 0.6rem;
+    font-family: var(--mono);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .spot-cell:hover { transform: scale(1.08); z-index: 2; }
+
+  .spot-cell.available  { background: rgba(16,185,129,0.1); border-color: rgba(16,185,129,0.4); color: var(--accent3); }
+  .spot-cell.occupied   { background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.4); color: var(--danger); }
+  .spot-cell.reserved   { background: rgba(245,158,11,0.1); border-color: rgba(245,158,11,0.4); color: var(--warn); }
+  .spot-cell.handicapped{ background: rgba(124,58,237,0.1); border-color: rgba(124,58,237,0.4); color: #a78bfa; }
+  .spot-cell.ev         { background: rgba(0,229,255,0.08); border-color: rgba(0,229,255,0.3); color: var(--accent); }
+  .spot-cell.premium    { background: rgba(251,191,36,0.08); border-color: rgba(251,191,36,0.3); color: #fbbf24; }
+
+  .spot-icon { font-size: 1rem; margin-bottom: 2px; }
+  .spot-id { font-size: 0.55rem; opacity: 0.7; }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 3px;
+    border: 1.5px solid;
+  }
+
+  /* ── ENTRY FORM ── */
+  .form-card {
+    max-width: 580px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 32px;
+    margin: 0 auto;
+  }
+
+  .form-title {
+    font-size: 1.6rem;
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+
+  .form-sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 28px; font-family: var(--mono); }
+
+  .form-group { margin-bottom: 20px; }
+
+  label {
+    display: block;
+    font-size: 0.75rem;
+    font-family: var(--mono);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+
+  input, select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+
+  input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,229,255,0.1); }
+
+  select option { background: var(--surface2); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 13px 28px;
+    border-radius: 8px;
+    border: none;
+    font-family: var(--sans);
+    font-weight: 700;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+    width: 100%;
+  }
+
+  .btn-primary:hover { background: #00c4e0; transform: translateY(-1px); }
+
+  .btn-danger {
+    background: rgba(239,68,68,0.15);
+    color: var(--danger);
+    border: 1px solid rgba(239,68,68,0.3);
+    width: 100%;
+  }
+
+  .btn-danger:hover { background: rgba(239,68,68,0.25); }
+
+  /* ── TICKET ── */
+  .ticket {
+    max-width: 420px;
+    margin: 24px auto 0;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    display: none;
+    animation: slideUp 0.3s ease;
+  }
+
+  .ticket.show { display: block; }
+
+  @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+  .ticket-header {
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    padding: 20px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .ticket-header .tk-title { font-weight: 800; font-size: 1rem; color: white; }
+  .ticket-id { font-family: var(--mono); font-size: 0.8rem; color: rgba(255,255,255,0.7); }
+
+  .ticket-body { padding: 20px 24px; }
+
+  .ticket-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.85rem;
+  }
+
+  .ticket-row:last-child { border-bottom: none; }
+  .ticket-row .tk-label { color: var(--muted); font-family: var(--mono); font-size: 0.75rem; }
+  .ticket-row .tk-val { font-weight: 700; font-family: var(--mono); }
+  .tk-val.green { color: var(--accent3); }
+  .tk-val.cyan { color: var(--accent); }
+  .tk-val.big { font-size: 1.4rem; color: var(--accent); }
+
+  /* ── HISTORY TABLE ── */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  table { width: 100%; border-collapse: collapse; }
+
+  thead tr { background: var(--surface2); }
+
+  th {
+    text-align: left;
+    padding: 14px 16px;
+    font-size: 0.7rem;
+    font-family: var(--mono);
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 13px 16px;
+    font-size: 0.82rem;
+    font-family: var(--mono);
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(0,229,255,0.03); }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .badge-active   { background: rgba(16,185,129,0.15); color: var(--accent3); border: 1px solid rgba(16,185,129,0.3); }
+  .badge-complete { background: rgba(0,229,255,0.1); color: var(--accent); border: 1px solid rgba(0,229,255,0.3); }
+  .badge-ev       { background: rgba(0,229,255,0.08); color: var(--accent); border: 1px solid rgba(0,229,255,0.2); }
+  .badge-premium  { background: rgba(251,191,36,0.1); color: #fbbf24; border: 1px solid rgba(251,191,36,0.3); }
+  .badge-handi    { background: rgba(124,58,237,0.1); color: #a78bfa; border: 1px solid rgba(124,58,237,0.3); }
+
+  /* ── RATE CARD ── */
+  .rate-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .rate-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    text-align: center;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .rate-card:hover { border-color: var(--accent); }
+
+  .rate-icon { font-size: 2rem; margin-bottom: 12px; }
+  .rate-type { font-weight: 800; font-size: 1rem; margin-bottom: 4px; }
+  .rate-price { font-family: var(--mono); color: var(--accent); font-size: 1.6rem; font-weight: 700; }
+  .rate-unit { font-size: 0.7rem; color: var(--muted); margin-top: 4px; font-family: var(--mono); }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 10px;
+    padding: 14px 20px;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    max-width: 340px;
+    z-index: 999;
+    transform: translateX(120%);
+    transition: transform 0.3s ease;
+    color: var(--text);
+  }
+
+  #toast.show { transform: translateX(0); }
+  #toast.error { border-left-color: var(--danger); }
+  #toast.success { border-left-color: var(--accent3); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .rate-grid { grid-template-columns: repeat(2, 1fr); }
+    .occupancy-section { grid-template-columns: 1fr; }
+    .spot-grid { grid-template-columns: repeat(5, 1fr); }
+    nav { padding: 12px 20px; }
+    .page { padding: 20px; }
+    .dash-hero h1 { font-size: 2rem; }
+  }
+
+  /* clock */
+  #live-clock {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <div class="icon">🅿</div>
+    Smart<span>Park</span>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('dashboard')">Dashboard</button>
+    <button class="nav-tab" onclick="showPage('entry')">Entry</button>
+    <button class="nav-tab" onclick="showPage('exit')">Exit</button>
+    <button class="nav-tab" onclick="showPage('history')">History</button>
+    <button class="nav-tab" onclick="showPage('rates')">Rates</button>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:14px;">
+    <div id="live-clock">🕐 --:--:--</div>
+    <div class="status-pill"><div class="status-dot"></div>LIVE</div>
+  </div>
+</nav>
+
+<!-- ════════════ DASHBOARD ════════════ -->
+<div class="page active" id="page-dashboard">
+  <div class="dash-hero">
+    <h1>Parking <em>Intelligence</em><br>Command Center</h1>
+    <p>Real-time monitoring • Smart allocation • Dynamic pricing</p>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi-card" style="--accent-color: var(--accent3)">
+      <div class="kpi-label">Available Spots</div>
+      <div class="kpi-value" id="kpi-avail">60</div>
+      <div class="kpi-sub">of 60 total</div>
+    </div>
+    <div class="kpi-card" style="--accent-color: var(--danger)">
+      <div class="kpi-label">Occupied Spots</div>
+      <div class="kpi-value" id="kpi-occ">0</div>
+      <div class="kpi-sub" id="kpi-occ-pct">0% occupancy</div>
+    </div>
+    <div class="kpi-card" style="--accent-color: var(--accent)">
+      <div class="kpi-label">Today's Revenue</div>
+      <div class="kpi-value" id="kpi-rev">₹0</div>
+      <div class="kpi-sub" id="kpi-txn">0 transactions</div>
+    </div>
+    <div class="kpi-card" style="--accent-color: var(--warn)">
+      <div class="kpi-label">Active Vehicles</div>
+      <div class="kpi-value" id="kpi-active">0</div>
+      <div class="kpi-sub">currently parked</div>
+    </div>
+  </div>
+
+  <!-- Zone bars + mini map -->
+  <div class="occupancy-section">
+    <div class="card">
+      <div class="card-title">Zone Occupancy</div>
+      <div id="zone-bars"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Spot Type Distribution</div>
+      <div id="type-dist"></div>
+    </div>
+  </div>
+
+  <!-- Live spot map -->
+  <div class="card spot-map-section">
+    <div class="card-title">Live Spot Map</div>
+    <div class="zone-selector" id="zone-selector">
+      <button class="zone-btn active" onclick="setZone('A',this)">Zone A</button>
+      <button class="zone-btn" onclick="setZone('B',this)">Zone B</button>
+      <button class="zone-btn" onclick="setZone('C',this)">Zone C</button>
+    </div>
+    <div style="margin-bottom:10px;font-size:0.75rem;color:var(--muted);font-family:var(--mono);">LEVEL 1</div>
+    <div class="spot-grid" id="spot-grid-l1"></div>
+    <div style="margin:12px 0 10px;font-size:0.75rem;color:var(--muted);font-family:var(--mono);">LEVEL 2</div>
+    <div class="spot-grid" id="spot-grid-l2"></div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(16,185,129,0.2);border-color:rgba(16,185,129,0.5)"></div>Available</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(239,68,68,0.2);border-color:rgba(239,68,68,0.5)"></div>Occupied</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(0,229,255,0.1);border-color:rgba(0,229,255,0.4)"></div>EV Charging</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(124,58,237,0.1);border-color:rgba(124,58,237,0.4)"></div>Handicapped</div>
+      <div class="legend-item"><div class="legend-dot" style="background:rgba(251,191,36,0.1);border-color:rgba(251,191,36,0.4)"></div>Premium</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ ENTRY ════════════ -->
+<div class="page" id="page-entry">
+  <div class="two-col">
+    <div>
+      <div class="form-card">
+        <div class="form-title">Vehicle Entry</div>
+        <div class="form-sub">// register_vehicle :: scan → assign → ticket</div>
+
+        <div class="form-group">
+          <label>License Plate</label>
+          <input type="text" id="entry-plate" placeholder="e.g. MH12AB1234" style="text-transform:uppercase">
+        </div>
+        <div class="form-group">
+          <label>Owner Name</label>
+          <input type="text" id="entry-owner" placeholder="Full name">
+        </div>
+        <div class="form-group">
+          <label>Vehicle Type</label>
+          <select id="entry-type">
+            <option value="CAR">🚗 Car (Regular)</option>
+            <option value="MOTORCYCLE">🏍️ Motorcycle (Compact)</option>
+            <option value="TRUCK">🚛 Truck / SUV (Premium)</option>
+            <option value="EV">⚡ Electric Vehicle (EV Station)</option>
+            <option value="HANDICAPPED">♿ Handicapped (Reserved)</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" onclick="processEntry()">🚗 Register Entry</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="ticket" id="entry-ticket">
+        <div class="ticket-header">
+          <div>
+            <div class="tk-title">🎫 PARKING TICKET</div>
+            <div class="ticket-id" id="tk-id">TKT-XXXXXXXX</div>
+          </div>
+          <div style="font-size:2rem">🅿</div>
+        </div>
+        <div class="ticket-body">
+          <div class="ticket-row">
+            <span class="tk-label">Vehicle</span>
+            <span class="tk-val cyan" id="tk-plate">—</span>
+          </div>
+          <div class="ticket-row">
+            <span class="tk-label">Owner</span>
+            <span class="tk-val" id="tk-owner">—</span>
+          </div>
+          <div class="ticket-row">
+            <span class="tk-label">Spot Assigned</span>
+            <span class="tk-val cyan" id="tk-spot">—</span>
+          </div>
+          <div class="ticket-row">
+            <span class="tk-label">Type</span>
+            <span class="tk-val" id="tk-vtype">—</span>
+          </div>
+          <div class="ticket-row">
+            <span class="tk-label">Entry Time</span>
+            <span class="tk-val green" id="tk-time">—</span>
+          </div>
+          <div class="ticket-row">
+            <span class="tk-label">Status</span>
+            <span class="tk-val green">● ACTIVE</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ EXIT ════════════ -->
+<div class="page" id="page-exit">
+  <div class="two-col">
+    <div>
+      <div class="form-card">
+        <div class="form-title">Vehicle Exit</div>
+        <div class="form-sub">// process_exit :: scan → calculate → bill</div>
+
+        <div class="form-group">
+          <label>License Plate</label>
+          <input type="text" id="exit-plate" placeholder="e.g. MH12AB1234" style="text-transform:uppercase">
+        </div>
+        <button class="btn btn-danger" onclick="processExit()">🏁 Process Exit & Bill</button>
+
+        <div style="margin-top:20px;padding:16px;background:var(--surface2);border-radius:8px;border:1px solid var(--border)">
+          <div style="font-size:0.7rem;font-family:var(--mono);color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:1px;">Currently Parked Vehicles</div>
+          <div id="active-list" style="font-family:var(--mono);font-size:0.8rem;color:var(--muted);">No active vehicles</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="ticket" id="exit-ticket">
+        <div class="ticket-header">
+          <div>
+            <div class="tk-title">🧾 EXIT RECEIPT</div>
+            <div class="ticket-id" id="ext-id">TKT-XXXXXXXX</div>
+          </div>
+          <div style="font-size:2rem">✅</div>
+        </div>
+        <div class="ticket-body">
+          <div class="ticket-row">
+            <span class="tk-label">Vehicle</span>
+            <span class="tk-val cyan" id="ext-plate">—</span>
+          </div>
+          <div class="ticket-row">
+            <span class="tk-label">Spot</span>
+            <span class="tk-val" id="ext-spot">—</span>
+          </div>
+          <div class="ticket-row">
+            <span class="tk-label">Duration</span>
+            <span class="tk-val" id="ext-dur">—</span>
+          </div>
+          <div class="ticket-row">
+            <span class="tk-label">Entry</span>
+            <span class="tk-val" id="ext-entry">—</span>
+          </div>
+          <div class="ticket-row">
+            <span class="tk-label">Exit</span>
+            <span class="tk-val green" id="ext-exit">—</span>
+          </div>
+          <div class="ticket-row">
+            <span class="tk-label">Amount Due</span>
+            <span class="tk-val big" id="ext-amount">₹0</span>
+          </div>
+          <div class="ticket-row">
+            <span class="tk-label">Status</span>
+            <span class="tk-val green">● PAID ✓</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ HISTORY ════════════ -->
+<div class="page" id="page-history">
+  <h2 style="font-size:1.8rem;font-weight:800;margin-bottom:24px;">Transaction History</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Ticket ID</th>
+          <th>License Plate</th>
+          <th>Spot</th>
+          <th>Entry Time</th>
+          <th>Duration</th>
+          <th>Amount</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="history-tbody">
+        <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:40px;">No transactions yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ════════════ RATES ════════════ -->
+<div class="page" id="page-rates">
+  <h2 style="font-size:1.8rem;font-weight:800;margin-bottom:8px;">Pricing & Rates</h2>
+  <p style="color:var(--muted);font-family:var(--mono);font-size:0.85rem;margin-bottom:28px;">// dynamic_pricing :: base_rate × duration × peak_multiplier</p>
+
+  <div class="rate-grid">
+    <div class="rate-card">
+      <div class="rate-icon">🚗</div>
+      <div class="rate-type">Regular</div>
+      <div class="rate-price">₹30</div>
+      <div class="rate-unit">per hour</div>
+    </div>
+    <div class="rate-card">
+      <div class="rate-icon">🏍️</div>
+      <div class="rate-type">Compact</div>
+      <div class="rate-price">₹25</div>
+      <div class="rate-unit">per hour</div>
+    </div>
+    <div class="rate-card">
+      <div class="rate-icon">⭐</div>
+      <div class="rate-type">Premium</div>
+      <div class="rate-price">₹60</div>
+      <div class="rate-unit">per hour</div>
+    </div>
+    <div class="rate-card">
+      <div class="rate-icon">⚡</div>
+      <div class="rate-type">EV Charging</div>
+      <div class="rate-price">₹40</div>
+      <div class="rate-unit">per hour</div>
+    </div>
+    <div class="rate-card">
+      <div class="rate-icon">♿</div>
+      <div class="rate-type">Handicapped</div>
+      <div class="rate-price">₹15</div>
+      <div class="rate-unit">per hour</div>
+    </div>
+    <div class="rate-card" style="border-color:rgba(245,158,11,0.4);background:rgba(245,158,11,0.05)">
+      <div class="rate-icon">🔥</div>
+      <div class="rate-type">Peak Hours</div>
+      <div class="rate-price">+50%</div>
+      <div class="rate-unit">8–10 AM & 5–8 PM</div>
+    </div>
+  </div>
+
+  <div class="card" style="max-width:640px;">
+    <div class="card-title">Pricing Rules</div>
+    <div style="display:flex;flex-direction:column;gap:12px;font-size:0.85rem;font-family:var(--mono);">
+      <div style="display:flex;gap:12px;align-items:flex-start;">
+        <span style="color:var(--accent3)">✓</span>
+        <span><strong style="color:var(--text)">Grace Period:</strong> <span style="color:var(--muted)">First 15 minutes are FREE</span></span>
+      </div>
+      <div style="display:flex;gap:12px;align-items:flex-start;">
+        <span style="color:var(--accent3)">✓</span>
+        <span><strong style="color:var(--text)">Billing Unit:</strong> <span style="color:var(--muted)">Charged per hour (rounded up)</span></span>
+      </div>
+      <div style="display:flex;gap:12px;align-items:flex-start;">
+        <span style="color:var(--accent3)">✓</span>
+        <span><strong style="color:var(--text)">Daily Cap:</strong> <span style="color:var(--muted)">Maximum 12 hours billed per day</span></span>
+      </div>
+      <div style="display:flex;gap:12px;align-items:flex-start;">
+        <span style="color:var(--accent3)">✓</span>
+        <span><strong style="color:var(--text)">Smart Allocation:</strong> <span style="color:var(--muted)">EV → EV stations, Handicapped → Reserved spots, Motorcycles → Compact</span></span>
+      </div>
+      <div style="display:flex;gap:12px;align-items:flex-start;">
+        <span style="color:var(--accent3)">✓</span>
+        <span><strong style="color:var(--text)">Fallback:</strong> <span style="color:var(--muted)">If preferred spot unavailable, assigned to nearest regular spot</span></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════
+//  SMARTPARK FRONTEND ENGINE
+// ═══════════════════════════════════════
+
+const SPOTS = {};        // spotId → spot object
+const TICKETS = {};      // plate → ticket (active)
+const HISTORY = [];      // completed tickets
+let revenue = 0;
+
+// Spot types per zone/spot
+function spotType(zone, spotNum) {
+  if (spotNum === 1) return 'HANDICAPPED';
+  if (spotNum === 2) return 'EV';
+  if (zone === 'A' && spotNum <= 4) return 'PREMIUM';
+  if (spotNum >= 9) return 'COMPACT';
+  return 'REGULAR';
+}
+
+// Initialize 60 spots (3 zones × 2 levels × 10 spots)
+function initSpots() {
+  ['A','B','C'].forEach(zone => {
+    [1,2].forEach(level => {
+      for (let s = 1; s <= 10; s++) {
+        const id = `${zone}${level}${String(s).padStart(2,'0')}`;
+        SPOTS[id] = { id, zone, level, spotNum: s, type: spotType(zone, s), status: 'available', plate: null, entryTime: null };
+      }
+    });
+  });
+}
+
+initSpots();
+
+// ── Clock ──────────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById('live-clock').textContent =
+    '🕐 ' + now.toLocaleTimeString('en-IN', {hour12: false});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── Navigation ─────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t => {
+    if (t.textContent.toLowerCase().includes(name)) t.classList.add('active');
+  });
+  if (name === 'dashboard') refreshDashboard();
+  if (name === 'history') renderHistory();
+  if (name === 'exit') renderActiveList();
+}
+
+// ── Smart Spot Finder ──────────────────
+function findBestSpot(vehicleType) {
+  const preferred = { CAR:'REGULAR', MOTORCYCLE:'COMPACT', TRUCK:'PREMIUM', EV:'EV', HANDICAPPED:'HANDICAPPED' }[vehicleType];
+
+  // 1. Exact match
+  let spot = Object.values(SPOTS).find(s => s.status === 'available' && s.type === preferred);
+  // 2. Fallback to REGULAR
+  if (!spot) spot = Object.values(SPOTS).find(s => s.status === 'available' && s.type === 'REGULAR');
+  // 3. Any available
+  if (!spot) spot = Object.values(SPOTS).find(s => s.status === 'available');
+  return spot;
+}
+
+// ── Pricing ────────────────────────────
+function calcCharge(spotType, durationMinutes) {
+  const GRACE = 15;
+  if (durationMinutes <= GRACE) return 0;
+  const rates = { REGULAR:30, COMPACT:25, PREMIUM:60, EV:40, HANDICAPPED:15 };
+  const base = rates[spotType] || 30;
+  const hours = Math.ceil((durationMinutes - GRACE) / 60);
+  const h = new Date().getHours();
+  const peak = (h >= 8 && h <= 10) || (h >= 17 && h <= 20);
+  const charge = base * Math.max(hours, 1) * (peak ? 1.5 : 1);
+  return Math.min(charge, base * 12);
+}
+
+// ── Entry ──────────────────────────────
+function processEntry() {
+  const plate = document.getElementById('entry-plate').value.trim().toUpperCase();
+  const owner = document.getElementById('entry-owner').value.trim();
+  const vtype = document.getElementById('entry-type').value;
+
+  if (!plate || !owner) { toast('Please fill all fields', 'error'); return; }
+  if (TICKETS[plate]) { toast('Vehicle already parked!', 'error'); return; }
+
+  const spot = findBestSpot(vtype);
+  if (!spot) { toast('No available spots!', 'error'); return; }
+
+  spot.status = 'occupied';
+  spot.plate = plate;
+  spot.entryTime = new Date();
+
+  const ticketId = 'TKT-' + Math.random().toString(36).substring(2,10).toUpperCase();
+  const ticket = { ticketId, plate, owner, vtype, spotId: spot.id, spotType: spot.type, entryTime: new Date(), status: 'active' };
+  TICKETS[plate] = ticket;
+
+  // Show ticket
+  document.getElementById('tk-id').textContent = ticketId;
+  document.getElementById('tk-plate').textContent = plate;
+  document.getElementById('tk-owner').textContent = owner;
+  document.getElementById('tk-spot').textContent = spot.id;
+  document.getElementById('tk-vtype').textContent = vtype;
+  document.getElementById('tk-time').textContent = ticket.entryTime.toLocaleTimeString('en-IN');
+  document.getElementById('entry-ticket').classList.add('show');
+
+  document.getElementById('entry-plate').value = '';
+  document.getElementById('entry-owner').value = '';
+
+  toast(`✅ ${plate} → Spot ${spot.id} assigned`, 'success');
+  refreshDashboard();
+}
+
+// ── Exit ───────────────────────────────
+function processExit() {
+  const plate = document.getElementById('exit-plate').value.trim().toUpperCase();
+  const ticket = TICKETS[plate];
+  if (!ticket) { toast('No active ticket for: ' + plate, 'error'); return; }
+
+  const spot = SPOTS[ticket.spotId];
+  const now = new Date();
+  const durationMs = now - ticket.entryTime;
+  const durationMin = Math.floor(durationMs / 60000);
+  const charge = calcCharge(ticket.spotType, durationMin);
+
+  spot.status = 'available';
+  spot.plate = null;
+  spot.entryTime = null;
+
+  ticket.exitTime = now;
+  ticket.duration = durationMin;
+  ticket.amount = charge;
+  ticket.status = 'complete';
+  HISTORY.unshift(ticket);
+  delete TICKETS[plate];
+  revenue += charge;
+
+  // Show receipt
+  document.getElementById('ext-id').textContent = ticket.ticketId;
+  document.getElementById('ext-plate').textContent = plate;
+  document.getElementById('ext-spot').textContent = ticket.spotId;
+  document.getElementById('ext-dur').textContent = durationMin + ' min';
+  document.getElementById('ext-entry').textContent = ticket.entryTime.toLocaleTimeString('en-IN');
+  document.getElementById('ext-exit').textContent = now.toLocaleTimeString('en-IN');
+  document.getElementById('ext-amount').textContent = '₹' + charge.toFixed(2);
+  document.getElementById('exit-ticket').classList.add('show');
+
+  document.getElementById('exit-plate').value = '';
+  toast(`✅ Exit processed | ₹${charge.toFixed(2)}`, 'success');
+  renderActiveList();
+  refreshDashboard();
+}
+
+// ── Dashboard refresh ──────────────────
+let currentZone = 'A';
+
+function refreshDashboard() {
+  const all = Object.values(SPOTS);
+  const occ = all.filter(s => s.status === 'occupied').length;
+  const avail = all.length - occ;
+  const pct = ((occ / all.length) * 100).toFixed(0);
+  const active = Object.keys(TICKETS).length;
+
+  document.getElementById('kpi-avail').textContent = avail;
+  document.getElementById('kpi-occ').textContent = occ;
+  document.getElementById('kpi-occ-pct').textContent = pct + '% occupancy';
+  document.getElementById('kpi-rev').textContent = '₹' + revenue.toFixed(0);
+  document.getElementById('kpi-txn').textContent = HISTORY.length + ' transactions';
+  document.getElementById('kpi-active').textContent = active;
+
+  renderZoneBars();
+  renderTypeDist();
+  renderSpotGrid(currentZone);
+}
+
+function renderZoneBars() {
+  const zones = ['A','B','C'];
+  const html = zones.map(zone => {
+    const zoneSpots = Object.values(SPOTS).filter(s => s.zone === zone);
+    const occ = zoneSpots.filter(s => s.status === 'occupied').length;
+    const pct = Math.round((occ / zoneSpots.length) * 100);
+    return `<div class="zone-bar">
+      <div class="zone-bar-header">
+        <span>Zone ${zone}</span>
+        <span class="zone-pct">${occ}/${zoneSpots.length}</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+  document.getElementById('zone-bars').innerHTML = html;
+}
+
+function renderTypeDist() {
+  const types = ['REGULAR','COMPACT','PREMIUM','EV','HANDICAPPED'];
+  const icons = { REGULAR:'🚗', COMPACT:'🏍️', PREMIUM:'⭐', EV:'⚡', HANDICAPPED:'♿' };
+  const html = types.map(t => {
+    const spots = Object.values(SPOTS).filter(s => s.type === t);
+    const occ = spots.filter(s => s.status === 'occupied').length;
+    const pct = spots.length ? Math.round((occ/spots.length)*100) : 0;
+    return `<div class="zone-bar">
+      <div class="zone-bar-header">
+        <span>${icons[t]} ${t}</span>
+        <span class="zone-pct">${occ}/${spots.length}</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:linear-gradient(90deg,var(--accent2),var(--accent))"></div></div>
+    </div>`;
+  }).join('');
+  document.getElementById('type-dist').innerHTML = html;
+}
+
+function setZone(zone, btn) {
+  currentZone = zone;
+  document.querySelectorAll('.zone-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderSpotGrid(zone);
+}
+
+function renderSpotGrid(zone) {
+  [1,2].forEach(level => {
+    const grid = document.getElementById(`spot-grid-l${level}`);
+    const spots = Object.values(SPOTS).filter(s => s.zone === zone && s.level === level)
+                      .sort((a,b) => a.spotNum - b.spotNum);
+    const typeClass = { REGULAR:'available', COMPACT:'available', PREMIUM:'premium', EV:'ev', HANDICAPPED:'handicapped' };
+    const typeIcon  = { REGULAR:'🚗', COMPACT:'🏍️', PREMIUM:'⭐', EV:'⚡', HANDICAPPED:'♿' };
+
+    grid.innerHTML = spots.map(s => {
+      let cls = s.status === 'occupied' ? 'occupied' : (s.type !== 'REGULAR' && s.type !== 'COMPACT' ? typeClass[s.type] : 'available');
+      const icon = s.status === 'occupied' ? '🔴' : typeIcon[s.type];
+      return `<div class="spot-cell ${cls}" title="${s.id} — ${s.type} — ${s.status.toUpperCase()}${s.plate ? ' ('+s.plate+')' : ''}">
+        <div class="spot-icon">${icon}</div>
+        <div class="spot-id">${s.id}</div>
+      </div>`;
+    }).join('');
+  });
+}
+
+// ── History ────────────────────────────
+function renderHistory() {
+  const tbody = document.getElementById('history-tbody');
+  if (!HISTORY.length) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:40px;">No transactions yet.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = HISTORY.map(t => {
+    const dur = t.duration !== undefined ? t.duration + ' min' : '—';
+    const amt = t.amount !== undefined ? '₹' + t.amount.toFixed(2) : '—';
+    const statusBadge = t.status === 'active'
+      ? '<span class="badge badge-active">Active</span>'
+      : '<span class="badge badge-complete">Complete</span>';
+    return `<tr>
+      <td style="color:var(--accent)">${t.ticketId}</td>
+      <td style="font-weight:700">${t.plate}</td>
+      <td>${t.spotId}</td>
+      <td>${t.entryTime.toLocaleTimeString('en-IN')}</td>
+      <td>${dur}</td>
+      <td style="color:var(--accent3);font-weight:700">${amt}</td>
+      <td>${statusBadge}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Active Vehicle List ────────────────
+function renderActiveList() {
+  const el = document.getElementById('active-list');
+  const active = Object.values(TICKETS);
+  if (!active.length) { el.textContent = 'No active vehicles'; return; }
+  el.innerHTML = active.map(t => {
+    const dur = Math.floor((Date.now() - t.entryTime) / 60000);
+    return `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);">
+      <span style="color:var(--accent)">${t.plate}</span>
+      <span style="color:var(--muted)">→ ${t.spotId}</span>
+      <span style="color:var(--warn)">${dur}m</span>
+    </div>`;
+  }).join('');
+}
+
+// ── Toast ──────────────────────────────
+function toast(msg, type = 'info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + (type || '');
+  setTimeout(() => t.className = '', 3500);
+}
+
+// Initial render
+refreshDashboard();
+</script>
+</body>
+</html>
